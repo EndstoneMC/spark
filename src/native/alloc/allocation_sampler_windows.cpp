@@ -365,8 +365,8 @@ struct AllocationSampler::Impl {
             if (!impl_.tracking.load(std::memory_order_acquire)) {
                 return;
             }
-            counters_->tracking_hook_calls.fetch_add(1, std::memory_order_acq_rel);
-            if (impl_.tracking.load(std::memory_order_acquire)) {
+            counters_->tracking_hook_calls.fetch_add(1, std::memory_order_seq_cst);
+            if (impl_.tracking.load(std::memory_order_seq_cst)) {
                 active_ = true;
                 return;
             }
@@ -697,8 +697,8 @@ struct AllocationSampler::Impl {
             return;
         }
         cleanup.tracking_counters = &hotCountersForCurrentThread();
-        cleanup.tracking_counters->tracking_hook_calls.fetch_add(1, std::memory_order_acq_rel);
-        if (tracking.load(std::memory_order_acquire)) {
+        cleanup.tracking_counters->tracking_hook_calls.fetch_add(1, std::memory_order_seq_cst);
+        if (tracking.load(std::memory_order_seq_cst)) {
             cleanup.tracking_owned = true;
         }
         else {
@@ -3017,7 +3017,7 @@ struct AllocationSampler::Impl {
             std::chrono::seconds(5),
             [this] {
                 return std::ranges::any_of(hot_counters, [](const HotCounters &counters) {
-                    return counters.tracking_hook_calls.load(std::memory_order_acquire) != 0;
+                    return counters.tracking_hook_calls.load(std::memory_order_seq_cst) != 0;
                 });
             },
             [](std::chrono::steady_clock::duration) { ::Sleep(1); });
@@ -3146,7 +3146,7 @@ struct AllocationSampler::Impl {
         catch (...) {
             backend_cleanup_pending.store(true, std::memory_order_release);
             requestFinalization();
-            tracking.store(false, std::memory_order_release);
+            tracking.store(false, std::memory_order_seq_cst);
             running.store(false, std::memory_order_release);
             aggregator_running.store(false, std::memory_order_release);
             std::string quiescence_error;
@@ -3174,7 +3174,7 @@ struct AllocationSampler::Impl {
         markStopIncomplete();
         backend_cleanup_pending.store(true, std::memory_order_release);
         requestFinalization();
-        tracking.store(false, std::memory_order_release);
+        tracking.store(false, std::memory_order_seq_cst);
         running.store(false, std::memory_order_release);
         if (!waitForTrackingQuiescence(error)) {
             return false;
@@ -3234,7 +3234,7 @@ struct AllocationSampler::Impl {
             markStopIncomplete();
             requestFinalization();
         }
-        tracking.store(false, std::memory_order_release);
+        tracking.store(false, std::memory_order_seq_cst);
         running.store(false, std::memory_order_release);
         if (!waitForTrackingQuiescence(error)) {
             return false;
