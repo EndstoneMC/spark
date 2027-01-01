@@ -698,6 +698,28 @@ if (WIN32)
             windows_permanent_iat_backend_client windows_permanent_iat_backend_plugin)
     add_dependencies(spark_windows_permanent_iat_gateway_unload_test windows_iat_gateway_test_handler)
 
+    option(ENDSTONE_SPARK_FULL_IAT_STRESS "Run the full Windows IAT stress workload" OFF)
+    set(iat_stress_tests
+            spark_windows_permanent_iat_backend_reload_test
+            spark_windows_permanent_iat_gateway_test
+            spark_windows_permanent_iat_gateway_unload_test)
+    add_custom_target(spark_iat_stress)
+    add_dependencies(spark_iat_stress ${iat_stress_tests})
+    set_tests_properties(${iat_stress_tests} PROPERTIES LABELS windows-iat)
+    if (ENDSTONE_SPARK_FULL_IAT_STRESS)
+        set(iat_cycles 1000)
+        set(iat_publication_rounds 64)
+        set_tests_properties(${iat_stress_tests} PROPERTIES TIMEOUT 900)
+    else ()
+        set(iat_cycles 20)
+        set(iat_publication_rounds 4)
+    endif ()
+    foreach (target IN LISTS iat_stress_tests)
+        target_compile_definitions(${target} PRIVATE SPARK_IAT_CYCLES=${iat_cycles})
+    endforeach ()
+    target_compile_definitions(spark_windows_permanent_iat_gateway_test PRIVATE
+            SPARK_IAT_PUBLICATION_ROUNDS=${iat_publication_rounds})
+
     add_executable(spark_symbol_guess_windows_test
             native/symbol/symbol_guess_windows_test.cpp
             native/symbol/symbol_guess_windows_test_support.cpp

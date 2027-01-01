@@ -11,9 +11,13 @@ on:
         description: "Git ref to build"
         required: true
         type: string
+      full_iat_stress:
+        description: "Run only the three full Windows IAT stress tests"
+        type: boolean
+        default: false
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || inputs.ref || github.ref }}
+  group: ${{ github.workflow }}-${{ inputs.full_iat_stress && 'stress' || 'build' }}-${{ github.event.pull_request.number || inputs.ref || github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -21,6 +25,7 @@ permissions:
 
 jobs:
   linux:
+    if: ${{ !inputs.full_iat_stress }}
     name: Build & test Linux
     runs-on: ubuntu-22.04
 
@@ -116,7 +121,7 @@ jobs:
           retention-days: 14
 
   windows:
-    name: Build & test Windows
+    name: ${{ inputs.full_iat_stress && 'Full Windows IAT stress' || 'Build & test Windows' }}
     runs-on: windows-2022
 
     steps:
@@ -195,12 +200,24 @@ jobs:
               output.write(f"SPARK_TEST_LIBPYTHON={runtime}\n")
 
       - name: Configure
-        run: cmake --preset conan-relwithdebinfo -DCMAKE_EXPORT_COMPILE_COMMANDS=ON "-DSPARK_TEST_LIBPYTHON:FILEPATH=$env:SPARK_TEST_LIBPYTHON"
+        run: >-
+          cmake --preset conan-relwithdebinfo -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+          "-DSPARK_TEST_LIBPYTHON:FILEPATH=$env:SPARK_TEST_LIBPYTHON"
+          -DENDSTONE_SPARK_FULL_IAT_STRESS=${{ inputs.full_iat_stress && 'ON' || 'OFF' }}
+
+      - name: Run full Windows IAT stress tests
+        if: inputs.full_iat_stress
+        run: |
+          cmake --build --preset conan-relwithdebinfo --target spark_iat_stress
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ctest --test-dir build/RelWithDebInfo -L '^windows-iat$' --no-tests=error --verbose
 
       - name: Build
+        if: ${{ !inputs.full_iat_stress }}
         run: cmake --build --preset conan-relwithdebinfo
 
       - name: Verify Windows artifacts
+        if: ${{ !inputs.full_iat_stress }}
         shell: pwsh
         run: |
           $versionLine = Get-Content build/RelWithDebInfo/CMakeCache.txt | Where-Object { $_ -match '^CMAKE_PROJECT_VERSION:STATIC=' }
@@ -215,9 +232,14 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Run tests
-        run: ctest --test-dir build/RelWithDebInfo --output-on-failure
+        if: ${{ !inputs.full_iat_stress }}
+        run: |
+          ctest --test-dir build/RelWithDebInfo --output-on-failure
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Select-String -Path build/RelWithDebInfo/Testing/Temporary/LastTest.log -Pattern 'stage=permanent-iat-.* pass '
 
       - name: Check formatting
+        if: ${{ !inputs.full_iat_stress }}
         shell: pwsh
         run: |
           $files = git ls-files '*.cpp' '*.h'
@@ -225,6 +247,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Upload test artifacts
+        if: ${{ !inputs.full_iat_stress }}
         uses: actions/upload-artifact@v7
         with:
           name: spark-windows-${{ github.run_id }}
@@ -236,6 +259,7 @@ jobs:
           retention-days: 14
 
   clang-tidy-linux:
+    if: ${{ !inputs.full_iat_stress }}
     name: Clang-tidy Linux (${{ matrix.shard }})
     runs-on: ubuntu-22.04
     strategy:
@@ -287,6 +311,7 @@ jobs:
         run: python tools/run_clang_tidy.py --build-dir build/RelWithDebInfo --clang-tidy clang-tidy-20 --shard ${{ matrix.shard }}
 
   clang-tidy-windows:
+    if: ${{ !inputs.full_iat_stress }}
     name: Clang-tidy Windows (${{ matrix.shard }})
     runs-on: windows-2022
     strategy:

@@ -40,7 +40,7 @@ using ResetEnteredFn = void(__cdecl *)();
 using EnteredFn = int(__cdecl *)();
 
 constexpr std::size_t KWorkers = 4;
-constexpr std::size_t KUnloadCycles = 1000;
+constexpr std::size_t KUnloadCycles = SPARK_IAT_CYCLES;
 constexpr std::uint64_t KTimeoutMs = 5000;
 constexpr int KHeldValue = 0x60000000;
 constexpr wchar_t KHandlerName[] = L"windows_iat_gateway_test_handler.dll";
