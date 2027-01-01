@@ -32,7 +32,7 @@ using SetHoldFn = void(__cdecl *)(int);
 using ResetEnteredFn = void(__cdecl *)();
 using EnteredFn = int(__cdecl *)();
 
-constexpr std::size_t KReloadCycles = 1000;
+constexpr std::size_t KReloadCycles = SPARK_IAT_CYCLES;
 constexpr std::size_t KWorkers = 4;
 constexpr std::uint64_t KTimeoutMs = 5000;
 constexpr wchar_t KClientName[] = L"windows_permanent_iat_backend_client.dll";

@@ -185,7 +185,7 @@ jobs:
     name: Windows
     if: needs.release.outputs.dry_run != 'true' && needs.release.outputs.version != ''
     needs: release
-    runs-on: windows-latest
+    runs-on: windows-2022
     permissions:
       contents: read
 

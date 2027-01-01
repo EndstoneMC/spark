@@ -75,11 +75,25 @@ class WorkflowTest(unittest.TestCase):
         self.assertEqual(workflow.count("CMAKE_EXPORT_COMPILE_COMMANDS"), 4)
         self.assertEqual(workflow.count("CMAKE_CXX_SCAN_FOR_MODULES:BOOL=OFF"), 2)
         self.assertIn("name: Build & test Linux", workflow)
-        self.assertIn("name: Build & test Windows", workflow)
+        self.assertIn("name: ${{ inputs.full_iat_stress && 'Full Windows IAT stress' || 'Build & test Windows' }}", workflow)
         self.assertNotIn("needs: linux", workflow)
         self.assertNotIn("needs: windows", workflow)
         self.assertEqual(workflow.count("tools/verify_windows_artifacts.ps1"), 1)
         self.assertIn("build/RelWithDebInfo/SHA256SUMS", workflow)
+
+    def test_full_windows_iat_stress_is_opt_in(self):
+        workflow = (ROOT / ".github" / "workflows" / "build.yml").read_text(encoding="utf-8")
+        dispatch = workflow.split("  workflow_dispatch:", 1)[1].split("\nconcurrency:", 1)[0]
+        self.assertRegex(dispatch, r"full_iat_stress:\n +description: .*\n +type: boolean\n +default: false")
+        windows = workflow.split("  windows:\n", 1)[1].split("  clang-tidy-linux:", 1)[0]
+        self.assertIn("-DENDSTONE_SPARK_FULL_IAT_STRESS=${{ inputs.full_iat_stress && 'ON' || 'OFF' }}", windows)
+        steps = dict(re.findall(r"^      - name: (.*)\n((?:        .*\n|\n)*)", windows, re.M))
+        stress = steps["Run full Windows IAT stress tests"]
+        self.assertIn("if: inputs.full_iat_stress", stress)
+        self.assertIn("--target spark_iat_stress", stress)
+        self.assertIn("-L '^windows-iat$' --no-tests=error", stress)
+        self.assertIn("if: ${{ !inputs.full_iat_stress }}", steps["Run tests"])
+        self.assertIn("ctest --test-dir build/RelWithDebInfo --output-on-failure", steps["Run tests"])
 
     def test_release_is_published_after_both_artifacts(self):
         workflow = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")

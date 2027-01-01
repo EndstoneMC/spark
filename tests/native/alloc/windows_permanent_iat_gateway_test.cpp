@@ -37,14 +37,14 @@ namespace {
 
 using FiveArgFn = std::uint64_t(__cdecl *)(std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t);
 
-constexpr std::size_t KPublicationRounds = 64;
+constexpr std::size_t KPublicationRounds = SPARK_IAT_PUBLICATION_ROUNDS;
 constexpr std::size_t KWorkers = 8;
 constexpr std::size_t KChurners = 2;
 constexpr std::uint64_t KPrePublicationCalls = 20000;
 constexpr std::uint64_t KChurnBatchCalls = 64;
 constexpr std::uint64_t KCounterTimeoutMs = 5000;
 constexpr std::uint64_t KDrainTimeoutMs = 5000;
-constexpr std::size_t KReloadCycles = 1000;
+constexpr std::size_t KReloadCycles = SPARK_IAT_CYCLES;
 constexpr std::uint64_t KHandlerBias = 0x100000000ULL;
 constexpr std::uint64_t KForeignBias = 0x200000000ULL;
 
