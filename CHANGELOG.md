@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased][Unreleased]
 
+### Fixed
+
+- Fix a race when stopping allocation profiling on Windows. Spark could
+  release tracking resources while an allocation hook was still using them,
+  potentially crashing the server.
+
+### Changed
+
+- Use Windows Server 2022 runners to keep builds and releases compatible
+  with Clang 20.
+- Run shorter Windows IAT checks in regular builds and releases. The full
+  stress tests remain available through the manual Build workflow.
+
 ## [0.6.3][0.6.3] - 2026-10-04
 
 ### Added

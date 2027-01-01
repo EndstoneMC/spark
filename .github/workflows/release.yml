@@ -15,6 +15,10 @@ on:
         required: false
         type: boolean
         default: true
+      use_actor_identity:
+        description: "Use my GitHub name and noreply email for the release commit"
+        type: boolean
+        default: false
 
 jobs:
   release:
@@ -145,6 +149,8 @@ jobs:
           git diff -- CMakeLists.txt src/spark_constants.h src/plugin.cpp CHANGELOG.md
 
       - name: Commit and tag
+        env:
+          USE_ACTOR_IDENTITY: ${{ inputs.use_actor_identity }}
         if: env.DRY_RUN != 'true'
         shell: bash
         run: |
@@ -152,8 +158,13 @@ jobs:
             echo "::error::Non-dry-run releases must run from main"
             exit 1
           fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" && "$USE_ACTOR_IDENTITY" == "true" ]]; then
+            git config user.name "$GITHUB_ACTOR"
+            git config user.email "${GITHUB_ACTOR_ID}+${GITHUB_ACTOR}@users.noreply.github.com"
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          fi
           git add CMakeLists.txt CHANGELOG.md src/spark_constants.h src/plugin.cpp
           git commit -m "chore: release v$VERSION"
           if [[ "$TAG_TRIGGER" == "true" ]]; then
