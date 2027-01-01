@@ -117,7 +117,7 @@ jobs:
 
   windows:
     name: Build & test Windows
-    runs-on: windows-latest
+    runs-on: windows-2022
 
     steps:
       - name: Checkout
@@ -288,7 +288,7 @@ jobs:
 
   clang-tidy-windows:
     name: Clang-tidy Windows (${{ matrix.shard }})
-    runs-on: windows-latest
+    runs-on: windows-2022
     strategy:
       fail-fast: false
       matrix:
